@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 import os, sqlite3
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 DB_PATH = Path(os.getenv('DB_PATH', 'expenses.db'))
@@ -14,6 +15,7 @@ async def lifespan(_):
         c.execute('CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY,title TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),payer_id INTEGER NOT NULL REFERENCES people(id))')
     yield
 app=FastAPI(title='Общие расходы',version='1.0.0',description='Учёт совместных трат и балансов участников.',lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
 class Person(BaseModel): name:str=Field(min_length=1,max_length=80)
 class Expense(BaseModel): title:str=Field(min_length=1,max_length=120); amount:int=Field(gt=0,description='Копейки'); payer_id:int=Field(gt=0)
 @app.get('/')
